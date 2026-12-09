@@ -16,7 +16,7 @@ public class ModernKeybindHelper {
             #if MC < 12109
             StructuredText keyName = MoulConfigText.wrap(InputConstants.getKey(keyCode, 0).getDisplayName());
             #else
-            StructuredText keyName = MoulConfigText.wrap(InputConstants.getKey(new KeyEvent(keyCode, 0, 0)).getDisplayName());
+            StructuredText keyName = MoulConfigText.wrap(InputConstants.getKey(new KeyEvent(keyCode, 0, 0 #if MC >= 260400 , false #endif)).getDisplayName());
             #endif
             if (keyName == null) {
                 keyName = StructuredText.of("???");
