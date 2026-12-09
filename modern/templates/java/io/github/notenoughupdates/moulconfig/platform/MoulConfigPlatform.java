@@ -21,7 +21,17 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 #endif
 import net.minecraft.client.gui.screens.Screen;
+#if MC < 260400
 import net.minecraft.client.renderer.texture.DynamicTexture;
+#else
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.server.packs.resources.ResourceManager;
+#endif
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -140,6 +150,7 @@ public class MoulConfigPlatform implements IMinecraft {
             && resourceLocation.getPath().startsWith("dynamic/");
     }
 
+    #if MC < 260400
     private static void setTextureData(DynamicTexture texture, BufferedImage image) {
         var destinationImage = texture.getPixels();
         assert destinationImage != null;
@@ -150,6 +161,47 @@ public class MoulConfigPlatform implements IMinecraft {
             }
         }
     }
+    #else
+    private static class DynamicImageProvider implements TextureProvider<TextureContents, TextureResources> {
+        volatile BufferedImage image;
+
+        DynamicImageProvider(BufferedImage image) {
+            this.image = image;
+        }
+
+        @Override
+        public TextureContents prepareState(ResourceManager resourceManager, Identifier identifier) {
+            var source = image;
+            var destinationImage = new NativeImage(source.getWidth(), source.getHeight(), true);
+            for (int i = 0; i < source.getWidth(); i++) {
+                for (int j = 0; j < source.getHeight(); j++) {
+                    destinationImage.setPixel(i, j, source.getRGB(i, j));
+                }
+            }
+            return new TextureContents(destinationImage, null);
+        }
+
+        @Override
+        public TextureContents missingState() {
+            return TextureContents.createMissing();
+        }
+
+        @Override
+        public TextureResources createTexture(TextureContents state, Identifier identifier) {
+            return TextureResources.from2dImage(identifier::toString, state.image(), RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
+        }
+
+        @Override
+        public void dumpContents(Identifier identifier, java.nio.file.Path outputDirectory, TextureResources texture) {
+            texture.dumpContents(identifier, outputDirectory);
+        }
+
+        @Override
+        public void releaseTexture(TextureResources texture) {
+            texture.close();
+        }
+    }
+    #endif
 
     @Override
     public DynamicTextureReference generateDynamicTexture(BufferedImage img) {
@@ -158,10 +210,15 @@ public class MoulConfigPlatform implements IMinecraft {
         #else
         var identifier = Identifier.fromNamespaceAndPath("moulconfig", "dynamic/${java.util.concurrent.ThreadLocalRandom.current().nextLong()}");
         #endif
+        #if MC < 260400
         var texture = new DynamicTexture(#if MC>12104 identifier.getPath(), #endif img.getWidth(), img.getHeight(), true);
         setTextureData(texture, img);
         texture.upload();
         mc.getTextureManager().register(identifier, texture);
+        #else
+        var provider = new DynamicImageProvider(img);
+        mc.getTextureManager().registerProvider(identifier, provider);
+        #endif
         return new DynamicTextureReference() {
             @Override
             public @NotNull MyResourceLocation getIdentifier() {
@@ -170,8 +227,13 @@ public class MoulConfigPlatform implements IMinecraft {
 
             @Override
             public void update(@NotNull BufferedImage bufferedImage) {
+                #if MC < 260400
                 setTextureData(texture, bufferedImage);
                 texture.upload();
+                #else
+                provider.image = bufferedImage;
+                mc.getTextureManager().registerProvider(identifier, provider);
+                #endif
             }
 
             @Override

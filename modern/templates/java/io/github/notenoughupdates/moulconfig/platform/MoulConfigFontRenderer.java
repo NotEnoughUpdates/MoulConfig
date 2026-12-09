@@ -34,10 +34,17 @@ public record MoulConfigFontRenderer(@NotNull Font font) implements IFontRendere
         font.getSplitter().splitLines(MoulConfigText.unwrap(text), width, Style.EMPTY, (stringVisitable, isWrapped) -> {
             var appendable = Component.empty();
             list.add(MoulConfigText.wrap(appendable));
+            #if MC < 260400
             stringVisitable.visit((style, string) -> {
                 appendable.append(Component.literal(string).setStyle(style));
                 return Optional.empty();
             }, Style.EMPTY);
+            #else
+            stringVisitable.visit((style, string) -> {
+                appendable.append(Component.literal(string).setStyle(style));
+                return null;
+            }, null, Style.EMPTY);
+            #endif
         });
         return list;
     }
