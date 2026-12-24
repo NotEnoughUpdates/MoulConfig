@@ -69,9 +69,15 @@ public class MoulConfigScreenComponent extends Screen {
         guiContext.onAfterClose();
     }
 
+    #if MC < 260400
     @Override
     public void #if MC < 260100 render(GuiGraphics #else extractRenderState(GuiGraphicsExtractor #endif context, int mouseX, int mouseY, float deltaTicks) {
         super.#if MC < 260100 render #else extractRenderState #endif(context, mouseX, mouseY, deltaTicks);
+    #else
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        super.extractRenderState(context);
+    #endif
         var ctx = createContext(context);
         guiContext.getRoot().render(ctx);
         ctx.getRenderContext().renderExtraLayers();

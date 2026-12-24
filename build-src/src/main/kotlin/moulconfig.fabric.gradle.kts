@@ -43,7 +43,7 @@ the<UniminedExtension>().minecraft {
     }
 
     fabric {
-        loader("0.19.5")
+        loader("0.20.1")
         if (hasAW)
             accessWidener(aF)
     }

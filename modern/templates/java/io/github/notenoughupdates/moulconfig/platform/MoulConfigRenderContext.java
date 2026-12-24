@@ -43,12 +43,16 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 #endif
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
-#if MC >= 260300
+#if MC >= 260400
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
+#elif MC >= 260300
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 #else
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-#endif
 import net.minecraft.client.renderer.RenderPipelines;
+#endif
 #endif
 
 import java.util.ArrayList;
@@ -62,6 +66,13 @@ public class MoulConfigRenderContext implements RenderContext {
     @Getter
     final #if MC < 260100 GuiGraphics #else GuiGraphicsExtractor #endif drawContext;
     Minecraft mc = Minecraft.getInstance();
+
+    #if MC >= 260400
+    private static final GuiPipeline GUI = GuiPipeline.of(GuiRenderPipelineVariant.DEFAULT);
+    private static final GuiPipeline GUI_INVERT = GuiPipeline.of(GuiRenderPipelineVariant.INVERT);
+    private static final GuiPipeline GUI_TEXT_HIGHLIGHT = GuiPipeline.of(GuiRenderPipelineVariant.TEXT_HIGHLIGHT);
+    private static final GuiPipeline GUI_TEXTURED = GuiPipeline.of(GuiRenderPipelineVariant.TEXTURED);
+    #endif
 
     public MoulConfigRenderContext(#if MC < 260100 GuiGraphics #else GuiGraphicsExtractor #endif drawContext) {
         this.drawContext = drawContext;
@@ -166,8 +177,8 @@ public class MoulConfigRenderContext implements RenderContext {
             }
 
             @Override
-            public RenderPipeline pipeline() {
-                return RenderPipelines.GUI;
+            public #if MC >= 260400 GuiPipeline #else RenderPipeline #endif pipeline() {
+                return #if MC >= 260400 GUI #else RenderPipelines.GUI #endif;
             }
 
             @Override
@@ -224,9 +235,12 @@ public class MoulConfigRenderContext implements RenderContext {
         #if MC < 260100
         drawContext.submitColoredRectangle(RenderPipelines.GUI_INVERT, TextureSetup.noTexture(), leftI, topI, rightI, bottomI, -1, null);
         drawContext.submitColoredRectangle(RenderPipelines.GUI_TEXT_HIGHLIGHT, TextureSetup.noTexture(), leftI, topI, rightI, bottomI, additiveColor, null);
-        #else
+        #elif MC < 260400
         drawContext.innerFill(RenderPipelines.GUI_INVERT, TextureSetup.noTexture(), leftI, topI, rightI, bottomI, -1, null);
         drawContext.innerFill(RenderPipelines.GUI_TEXT_HIGHLIGHT, TextureSetup.noTexture(), leftI, topI, rightI, bottomI, additiveColor, null);
+        #else
+        drawContext.innerFill(GUI_INVERT, TextureSetup.noTexture(), leftI, topI, rightI, bottomI, -1, null);
+        drawContext.innerFill(GUI_TEXT_HIGHLIGHT, TextureSetup.noTexture(), leftI, topI, rightI, bottomI, additiveColor, null);
         #endif
         #else
         drawContext.fill(RenderType.guiTextHighlight(), leftI, topI, rightI, bottomI, 0, additiveColor);
@@ -260,8 +274,8 @@ public class MoulConfigRenderContext implements RenderContext {
             case TextureFilter.NEAREST -> FilterMode.NEAREST;
         };
         drawContext.#if MC < 260100 submitBlit #else innerBlit #endif(
-            RenderPipelines.GUI_TEXTURED,
-            mc.getTextureManager().getTexture(identifier).getTextureView(),
+            #if MC >= 260400 GUI_TEXTURED #else RenderPipelines.GUI_TEXTURED #endif,
+            mc.getTextureManager().getTexture(identifier).#if MC >= 260400 textureView() #else getTextureView() #endif,
             RenderSystem.getSamplerCache().getRepeat(filterMode),
             (int) x,
             (int) y,
@@ -345,7 +359,9 @@ public class MoulConfigRenderContext implements RenderContext {
             .map(Language.getInstance()::getVisualOrder)
             .map(ClientTooltipComponent::create)
             .toList();
-        #if MC >= 260300
+        #if MC >= 260400
+        drawContext.tooltip(mc.font, lines, x, y, DefaultTooltipPositioner.INSTANCE, null, -1);
+        #elif MC >= 260300
         drawContext.tooltip(mc.font, lines, x, y, DefaultTooltipPositioner.INSTANCE, null, false);
         #else
         drawContext.#if MC < 260100 renderTooltip #else tooltip #endif(
