@@ -36,15 +36,12 @@ public record MoulConfigFontRenderer(@NotNull Font font) implements IFontRendere
             list.add(MoulConfigText.wrap(appendable));
             #if MC < 260400
             stringVisitable.visit((style, string) -> {
+            #else
+            stringVisitable.visitUnbounded((style, string) -> {
+            #endif
                 appendable.append(Component.literal(string).setStyle(style));
                 return Optional.empty();
             }, Style.EMPTY);
-            #else
-            stringVisitable.visit((style, string) -> {
-                appendable.append(Component.literal(string).setStyle(style));
-                return null;
-            }, null, Style.EMPTY);
-            #endif
         });
         return list;
     }
