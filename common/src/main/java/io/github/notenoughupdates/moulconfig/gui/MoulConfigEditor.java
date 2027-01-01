@@ -55,6 +55,8 @@ public class MoulConfigEditor<T extends Config> extends GuiElement implements Cl
     private final long openedMillis;
     private final LerpingInteger optionsScroll = new LerpingInteger(0, 150);
     private final LerpingInteger categoryScroll = new LerpingInteger(0, 150);
+    private float optionsScrollAccumulator = 0F;
+    private float categoryScrollAccumulator = 0F;
     private final LerpingInteger minimumSearchSize = new LerpingInteger(0, 150);
     private final GetSetter<String> searchFieldContent = GetSetter.floating("");
     private final ClassResizableTextField searchField = new ClassResizableTextField(searchFieldContent);
@@ -877,14 +879,24 @@ public class MoulConfigEditor<T extends Config> extends GuiElement implements Cl
             }
         }
 
-        int dWheel = mouseEvent instanceof MouseEvent.Scroll ? ((int) ((MouseEvent.Scroll) mouseEvent).getDWheel()) : 0;
-        if (!overlayConsumedScroll && mouseY > innerTop && mouseY < innerBottom && dWheel != 0) {
-            if (dWheel < 0) {
-                dWheel = -1;
+        float scrollDelta = mouseEvent instanceof MouseEvent.Scroll
+            ? Math.max(-1F, Math.min(1F, ((MouseEvent.Scroll) mouseEvent).getDWheel()))
+            : 0F;
+
+        int dWheel = 0;
+        if (!overlayConsumedScroll && mouseY > innerTop && mouseY < innerBottom && scrollDelta != 0F) {
+            if (mouseX < optsInnerLeft) {
+                categoryScrollAccumulator += scrollDelta;
+                dWheel = (int) categoryScrollAccumulator;
+                categoryScrollAccumulator -= dWheel;
+            } else {
+                optionsScrollAccumulator += scrollDelta;
+                dWheel = (int) optionsScrollAccumulator;
+                optionsScrollAccumulator -= dWheel;
             }
-            if (dWheel > 0) {
-                dWheel = 1;
-            }
+        }
+
+        if (dWheel != 0) {
             if (mouseX < optsInnerLeft) {
                 int newTarget = categoryScroll.getTarget() - dWheel * 30;
                 if (newTarget < 0) {
